@@ -98,6 +98,9 @@ sure Repeat Quest is off and stops, and the game returns to town by itself.
    matchmaking settings, the ready room with the quest accepted, or the ready panel.
    **After the game starts, click once in the game window.** Once per launch is enough; the
    window then receives keys in the background.
+   The first time a quest is accepted after the update to 2.1.1, the game asks once whether
+   to turn on 支援角色自动加入 (support characters join automatically). The software does
+   not know this question and stops: answer it yourself, then start.
 2. Open "GBFR 自动刷取" from the application menu. Only one window opens; choosing the menu
    entry again brings the open one to the front.
 3. Enter a run count (1–999, default 10), or turn on "一直刷，直到我停止" (until I stop it).
@@ -250,14 +253,27 @@ a session is running.
 Linux x86-64, a GNOME desktop: the window and its notifications may work on other desktops
 but have not been tested there, and keeping the screen awake works on GNOME only. The window
 needs the system's Python with GTK 4 and libadwaita 1.5 or later; it was tested with GTK
-4.22.4 and libadwaita 1.9.1 on Ubuntu 26.04. Game 2.0.6, Simplified Chinese, 16:9, scaled to
+4.22.4 and libadwaita 1.9.1 on Ubuntu 26.04. Game 2.1.1, Simplified Chinese, 16:9, scaled to
 1280×720 for recognition. Screenshots come from Gamescope's PipeWire output and input goes
 through its libei interface; Gamescope 3.16.22 or later is needed (3.16.20's PipeWire capture
 stalls). One game and one session at a time; a second controller is refused. Private quests
 only.
 
-**Verified:**
+**Verified:** (everything but the first item was done on game 2.0.6)
 
+- A recheck on game 2.1.1 (2026-12-04, the game started the usual way, the window opened
+  from a release directory, the software unchanged): the first time a quest was accepted
+  after the update, the game asked once whether to turn on 支援角色自动加入. The software
+  does not know this question: after the one Return that accepts the quest it stopped with
+  its error for a screen that did not become the expected one, and pressed nothing else.
+  With 否 chosen by hand the game showed Quakadile's matchmaking settings; from there, with
+  a limit of 12, the software finished with no intervention in 55 minutes.
+  The software pressed only the seven expected keys: three to depart from matchmaking
+  settings, 3 on run 1's results to turn Repeat Quest on, Up and Return on run 10's dialog,
+  and 3 on run 12's results to turn it off. The window read the quest name, the session
+  ended in town, and no key was left held. One more run from the quest's details page
+  followed, and the question did not come back. The window's buttons were pressed by a
+  test script.
 - The game's own behaviour (2026-11-22, Quakadile, in a Gamescope that showed nothing on the
   desktop and played no sound, driven by a measurement script):
   - Tenth-run dialog: after Up and Return chose 是, the same page's toggle read
@@ -314,9 +330,11 @@ only.
 
 **Not yet verified:** in the real-game acceptance the window's buttons were pressed by a
 test script, and nobody has watched the desktop notifications appear on a real desktop.
-Against the real game, 0.3.0 has started only from a quest's details page; starting from
-matchmaking settings, the ready room or the ready panel has been checked only on measured
-screenshots. This version has not repeated the refusal of a second controller in the real
+Against the real game, 0.3.0 has started only from a quest's details page and from
+matchmaking settings; starting from the ready room or the ready panel has been checked only
+on measured screenshots. On game 2.1.1 only continuous farming was rechecked: finish after
+this run, stop now, closing the window and a quest failure were not repeated there, and no
+session ran with 支援角色自动加入 turned on. This version has not repeated the refusal of a second controller in the real
 game, and it has not met a real failure (failure handling is tested only against the
 scripted game). Only Quakadile was measured: other quests' battle screens,
 objective text and battle lengths have not been seen. The dialog at run 20, what 否 does,
