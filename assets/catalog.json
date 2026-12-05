@@ -1,7 +1,7 @@
 {
   "schema_version": 4,
   "profile": {
-    "game": "2.0.6",
+    "game": "2.1.1",
     "language": "zh-CN",
     "capture": [
       1280,
@@ -32,8 +32,8 @@
         "Landbeast Horn"
       ],
       "reward_source": "https://origin.ludo.guide/guide/granblue-fantasy-relink/quests-maniac",
-      "evidence": "live-validated: one exact-limit run and five consecutive runs, with finish requested during battle five. Repeat loop: 0.2.0-rc.1 passed a real-game acceptance on 2026-11-22: 12 consecutive runs across the tenth-run dialog, finish requested in run 2, immediate stop in run 1. 2026-11-22 (headless, scripted measurement): 是 on the tenth-run dialog turned Repeat Quest back on and run 11 started without town; a solo party failed it, and the failure page timed out into town with no input",
-      "validation_date": "2026-11-21"
+      "evidence": "live-validated: one exact-limit run and five consecutive runs, with finish requested during battle five. Repeat loop: 0.2.0-rc.1 passed a real-game acceptance on 2026-11-22: 12 consecutive runs across the tenth-run dialog, finish requested in run 2, immediate stop in run 1. 2026-11-22 (headless, scripted measurement): 是 on the tenth-run dialog turned Repeat Quest back on and run 11 started without town; a solo party failed it, and the failure page timed out into town with no input. All of that on game 2.0.6. Game 2.1.1 (2026-12-04, control window, unchanged software): 12 consecutive runs from the matching settings page across the tenth-run dialog, ending in town, then one run from the details page",
+      "validation_date": "2026-12-04"
     },
     {
       "name": "我要打造冰冷的铠甲",
@@ -45,7 +45,7 @@
         "Frostbeast Horn"
       ],
       "reward_source": "https://origin.ludo.guide/guide/granblue-fantasy-relink/quests-maniac",
-      "evidence": "live-validated: one exact-limit run from town to settlement and town. Repeat loop: game behaviour measured 2026-11-21 (scripted, Quakadile); the repeat loop not yet run against this quest",
+      "evidence": "live-validated: one exact-limit run from town to settlement and town. Repeat loop: game behaviour measured 2026-11-21 (scripted, Quakadile); the repeat loop not yet run against this quest. All of it on game 2.0.6; not rerun on 2.1.1",
       "validation_date": "2026-11-21"
     }
   ],

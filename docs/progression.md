@@ -5,9 +5,11 @@
 
 Reviewed on 2026-11-21 for the 2.0.6 screen profile; updated on 2026-11-22 when the
 client moved to a single task that farms whatever quest the player opens at the
-counter. A growth goal is not a claim that every quest associated with it has been
-run. The quests measured so far and their evidence are in `catalog.json` in a built
-directory (`assets/catalog.json` in the source tree, `verified_quests`).
+counter. The screens the client reads were rechecked on game 2.1.1 on 2026-12-04 with
+one quest; the goals below were not reviewed again. A growth goal is not a claim that
+every quest associated with it has been run. The quests measured so far and their
+evidence are in `catalog.json` in a built directory (`assets/catalog.json` in the source
+tree, `verified_quests`).
 
 | Player situation | Useful goal | Software boundary |
 |---|---|---|
