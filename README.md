@@ -7,115 +7,127 @@ SPDX-License-Identifier: GPL-2.0-or-later
 
 # GBFR Auto（Linux 版）
 
-[![Project Status: WIP – Initial development is in progress, but there has not yet been a stable, usable release suitable for the public.](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
+在 Linux 上让《碧蓝幻想 Relink》自己一轮接一轮地刷同一个任务，你在旁边看着就行。
 
-> [!IMPORTANT]
-> **Maa 版 0.3.0 开发中：有了自己的控制窗口，不再需要 MXU。在任务柜台打开任意任务，软件用游戏自带的“再次挑战”连刷，第 10 次确认时选“是”接着刷。控制窗口 2026-11-23 通过了真实游戏验收（巨爪岩鳄连续 12 轮、本轮后停、立即停止、刷取中关窗确认）。**
->
-> 回滚用的上一版是 0.2.0-rc.1（两个素材预设，自己走菜单接任务）和 0.1.0-rc.2（每轮回城重新接任务），它们用 MXU 客户端。
-> 新版用本项目自己的窗口、MaaFramework 原生 Linux 控制器和本项目的游戏资源。安装、使用和停止方式见 [Maa 使用说明](docs/maa.md)。
+<img src="docs/images/control-window.png" alt="控制窗口：任务名、成功次数、当前阶段、用时，下面是开始、本轮后停和立即停止三个按钮" width="380">
+
+*控制窗口，图中是示例数据。*
+
+你在任务柜台打开要刷的任务，填好次数，点“开始”。软件接下任务并出发，之后用游戏自带的“再次挑战”连刷：
+
+- 每次结算计一次数。游戏每 10 次问一次是否继续，软件选“是”，不回城接着刷。
+- 刷够次数，或者你点了“本轮后停”，软件就关掉再次挑战，等游戏回到城镇后结束。
+- 任务失败、画面认不出来或者等太久时，软件停下，并在窗口里写出原因和该怎么做。
+- 战斗交给游戏的完全辅助模式和你的 AI 队伍，软件在战斗中不按键。
+
+它是给挂机观看用的，不追求最快的刷素材效率。
 
 > [!WARNING]
 > **AI 编写声明。** 本仓库由 AI 编程助手（Claude Code 和 OpenAI Codex）在仓库所有者的指示下编写，**没有经过人工逐行审查**。
-> 验证范围见下表与[测试说明](tests/README.md)，运行前请自行审阅。
-
-这是 Windows 版 [LowGuiGui/gbfr_auto](https://github.com/LowGuiGui/gbfr_auto) 的 Linux 后继项目；Windows 版已归档。
-你在任务柜台打开要刷的任务，选成功次数或一直刷：软件接下这个任务，之后用游戏自带的“再次挑战”连刷并计数，每 10 次确认时选“是”接着刷，结束时回到城镇。战斗依靠游戏的完全辅助模式和当前 AI 队伍；实测过的任务记录在 [catalog.json](assets/catalog.json)。
-它的定位是让游戏在前台自己一轮接一轮地打，方便挂机观看，不追求最快的刷素材效率。
+> 软件会向游戏发送按键，运行前请自行审阅。详情见[关于 AI 编写](#关于-ai-编写)。
 
 本中文说明为准，[英文版](README.en.md)是它的翻译。
 
-## 当前方向与进度
+## 需要什么
 
-Maa 提供识别、流程调度、截图和输入。界面是本项目自己的控制窗口（GTK 4 和 libadwaita），每次会话启动一个后台程序，直接调用 MaaFramework 的 Python 接口；以前用的 MXU 不再需要。本项目维护游戏画面识别、刷取流程、窗口及少量运行计数和停止逻辑，不另造一套自动化引擎。
-
-| 部分 | 当前范围 |
+| | 要求 |
 |---|---|
-| 窗口与运行时 | 自己的控制窗口（系统 Python、GTK 4、libadwaita），固定 MaaFramework 5.16.1；独立目录构建，保留旧版本用于回滚 |
-| 真实游戏验证 | 游戏 2.1.1 上的复查（2026-12-04，软件没有改动）：从岩鳄的匹配设置页连续 12 轮无人操作，跨过第 10 轮弹窗，最后停在城镇；之后从任务详情页又跑了 1 轮。更新后第一次承接任务时游戏会问一次“支援角色自动加入”，要先自己回答。下面各项都是在 2.0.6 上做的。控制窗口（2026-11-23）：从岩鳄的任务详情页连续 12 轮无人操作，第 2 轮战斗中本轮后停、第 1 轮战斗中立即停止、刷取中关窗口先确认再停下都通过，窗口的按钮由测试脚本按下；真实失败还没遇到过。它启动的后台程序（2026-11-22，命令行，游戏用平常的窗口模式）跑完 3 轮，并在另一次会话的第 2 轮后按要求停下。0.3.0 开发版（2026-11-22，经 MXU，游戏不显示到桌面）：从岩鳄的任务详情页开始连续 12 轮无人操作，第 10 轮弹窗选“是”后不回城接着刷，最后停在城镇。它依据的游戏行为（第 10 次选“是”继续、失败页自己回城）同一天用测量脚本实测过。0.2.0-rc.1（2026-11-22）：岩鳄连续 12 轮无人操作（跨过第 10 轮弹窗）、本轮后停止、立即停止都通过；霜鳄的新循环还没验证。0.1.0-rc.2：简体中文 2.0.6、16:9、希德霍姆城镇起点；岩鳄完成 1/1 与连续五轮，霜鳄完成 1/1 |
-| 任务范围 | 任意私人任务，从柜台打开的任务开始，识别不依赖任务名；只实测过巨爪岩鳄，记录在 [catalog.json](assets/catalog.json) |
-| 停止 | 成功次数（1–999）或一直刷；当前轮结算后停止；立即停止操作；任务失败时不计数并停下 |
-| 尚不支持 | 自动从标题画面继续、走到柜台选任务、从战斗或结算画面中途接管、自动配装和消耗素材、战斗中的输入 |
+| 游戏 | Steam 版，简体中文，画面 16:9。最后一次实测是游戏 2.1.1（2026-12-04） |
+| 任务 | 已解锁，匹配方式用“私人”，开着完全辅助模式，当前 AI 队伍能稳定通关 |
+| 系统 | Linux x86-64，GNOME 桌面。只在 Ubuntu 26.04 上测过 |
+| Gamescope | **3.16.22 或更新**，游戏要在它里面运行。用 `gamescope --version` 查看；Ubuntu 26.04 自带的 3.16.20 **不能用**，截图会卡住 |
+| 窗口 | 系统自带的 Python，加上 GTK 4、libadwaita 1.5 或更新 |
+| 构建 | [`uv`](https://docs.astral.sh/uv/)，约 300 MB 空间 |
 
-少量成功样本不能证明任意队伍或长期挂机都可靠。游戏正常重复奖励和经验仍会到账；未知画面、失败或超时会结束自动操作。
+## 安装
 
-## 使用控制窗口
+1. 装窗口和截图要用的系统包。Ubuntu：
 
-窗口用系统的 Python 和 GTK 4、libadwaita。在 Ubuntu 上（实测 Ubuntu 26.04）先装：
+   ```sh
+   sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 pipewire-bin
+   ```
 
-```sh
-sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
-```
+   其他发行版的包名见[使用说明](docs/maa.md#第一次使用前)。
 
-其他发行版的包名见 [Maa 使用说明](docs/maa.md)。然后在 Python 3.13 和 `uv` 可用的环境中构建一个版本目录，并把它加进应用菜单：
+2. 取得源码，构建一个版本目录，再把它加进应用菜单：
 
-```sh
-python3 tools/build_maa.py --output dist/gbfr-auto-0.3.0
-dist/gbfr-auto-0.3.0/install.sh
-```
+   ```sh
+   git clone --branch v0.3.0 https://github.com/LowGuiGui/gbfr-auto-linux.git
+   cd gbfr-auto-linux
+   python3 tools/build_maa.py --output dist/gbfr-auto-0.3.0
+   dist/gbfr-auto-0.3.0/install.sh
+   ```
 
-通过 Steam 启动游戏，在任务柜台打开要刷的任务（停在详情页或准备画面），在游戏窗口里点一下。从应用菜单打开“GBFR 自动刷取”，
-填成功次数或选“一直刷”，然后点“开始”；第一次刷某个任务请先用 1 次确认当前队伍能通关。
-窗口显示任务名、成功次数、阶段、用时和最近几次会话，提供“本轮后停”和“立即停止”；刷完或出错时发桌面通知。
+   构建会下载固定版本的 MaaFramework 和文字识别模型，逐个核对哈希，不改动系统和 Steam 设置。
 
-前提条件、出错时怎么办、文件放在哪里和更新方法见 [Maa 使用说明](docs/maa.md)。
-停止软件不会暂停或关闭游戏；结束游戏请使用游戏自己的菜单。
+3. 让游戏在 Gamescope 里运行。在 Steam 里打开游戏的“属性 → 通用 → 启动选项”，填：
 
-## 开发
+   ```text
+   gamescope -W 1920 -H 1080 -r 60 -- %command%
+   ```
 
-需要 Python 3.12 或更新版本；CI 和本地环境用的是 3.13。
+   宽高和帧率按自己的屏幕改，保持 16:9。这一条只用替身程序测过，没有在真实游戏里测过，见[使用说明](docs/maa.md#第一次使用前)。
 
-    uv venv --python 3.13
-    uv pip install -r requirements.txt -r requirements-dev.txt
-    .venv/bin/pytest
-    .venv/bin/ruff check .
-    .venv/bin/reuse lint
+## 使用
 
-- 每个改动单独开分支，通过 pull request 合入 `dev`。
-- 合入 `dev` 之前，CI 的检查必须通过：`ruff`、`pytest`，以及检查每个文件是否写明版权人和许可证的 `reuse`。
-- [tests/README.md](tests/README.md) 说明测试覆盖了什么、覆盖不到什么。
+1. 通过 Steam 启动游戏，在任务柜台打开要刷的任务，停在任务详情页或准备画面。
+2. **在游戏窗口里点一下。** 每次启动游戏后都要点一次，不点的话按键可能不生效。
+3. 从应用菜单打开“GBFR 自动刷取”，填次数或打开“一直刷”，点“开始”。第一次刷某个任务请先填 1 次，确认队伍能过。
 
-## 项目结构
+之后不要操作游戏。想停的时候：
 
-| 文件 | 作用 |
+- **本轮后停**：打完这一轮，回到城镇后结束。
+- **立即停止**：马上停止按键。游戏不会暂停；再次挑战开着时，它会自己继续刷，最多到下一次第 10 轮的弹窗。
+
+停止软件不会关闭游戏，退出请用游戏自己的菜单。每个画面的细节、出错时怎么办、文件放在哪里和更新方法，见[使用说明](docs/maa.md)。
+
+## 验证到什么程度
+
+在真实游戏里：
+
+- 连续 12 轮无人操作，跨过第 10 轮的弹窗，最后停在城镇。在游戏 2.0.6 和 2.1.1 上都做过。
+- 本轮后停、立即停止、刷取中关窗口，只在 2.0.6 上做过。
+
+还没有把握的：
+
+- **当前的流程只实测过一个任务**：MANIAC 的巨爪岩鳄（“解决沙漠狂徒”）。识别不依赖任务名，其他任务应该也能刷，但没有试过。
+- 真实游戏里还没有遇到过任务失败，失败的处理只对着模拟的游戏流程测过。
+- 2026-12-04 以后没有再用真实游戏跑过刷取。此后的代码改动只删掉了不再使用的旧程序，运行用到的部分没有变。
+
+少量成功样本不能证明任意队伍或长期挂机都可靠。每次验收的经过见[验证记录](docs/validation.md)。
+
+**不做的事：** 启动游戏、走到柜台选任务、从战斗中途接管、配装、消耗素材、推进剧情、战斗中的操作；其他语言和画面比例。
+
+## 更多文档
+
+| 文档 | 内容 |
 |---|---|
-| `assets/catalog.json`、`assets/interface.json` | 素材目标、前提条件与标准客户端选项 |
-| `assets/resource/` | Maa 的共享识别与任务流程 |
-| `maa_agent.py`、`maa_guard.py`、`maa_session.py`、`maa_target.py`、`maa_messages.py` | 目标和输入检查、单会话管理、通关计数与停止语义、停止原因的中文说明 |
-| `control_window.py`、`control_view.py`、`maa_runner.py`、`maa_protocol.py`、`maa_options.py` | 控制窗口和它显示、可点的规则；每次会话一个的后台程序（运行器），窗口和它之间的 JSON 行协议，`interface.json` 的选项 |
-| `tools/build_maa.py`、`assets/bundle/`、`assets/icons/` | 版本目录构建、它的启动/安装/卸载脚本和图标 |
-| `framediff.py` | 两帧之间变化了多少；探测工具靠它区分游戏是暂停了还是在运行 |
-| `applog.py` | 日志 |
-| `gamescope.py` | 找到游戏所在的 gamescope（进程、嵌套 X 显示、游戏窗口），并连上它的嵌套 X；工具还用它经 `gamescopectl` 截图 |
-| `control.py` | 会话锁，以及停下、暂停、接着跑的开关和那条本地私有套接字 |
-| `tools/linux_probe.py` | Linux 探测工具，见 [tools/README.md](tools/README.md) |
-| `docs/provenance/` | 本仓库的历史是怎样从归档仓库生成的 |
+| [使用说明](docs/maa.md) | 安装细节、窗口里的每一项、停止方式、出错时怎么办、更新与回滚 |
+| [验证记录](docs/validation.md) | 每次真实游戏验收和测量的经过，以及没有验证的部分 |
+| [开发说明](docs/development.md) | 开发环境、代码结构、测试和提交流程 |
+| [成长范围](docs/progression.md)（英文） | 哪些成长目标适合用它刷 |
 
-## 历史
+## 来历
 
-本仓库的历史从 Windows 版开始。前 84 个提交是从归档仓库机械筛选出来的；[docs/provenance](docs/provenance/README.md) 记录了做法、新旧提交的对照，以及怎样取回暂存在历史里的应用层。
+这是 Windows 版 [LowGuiGui/gbfr_auto](https://github.com/LowGuiGui/gbfr_auto) 的 Linux 后继项目；Windows 版已归档，它是 [zhiyual/gbfr_auto](https://github.com/zhiyual/gbfr_auto) 的 fork。识别、截图和输入由 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 提供，本项目维护游戏画面的识别规则、刷取流程和控制窗口。
 
-较早的提交说明里，issue 编号写作 `gbfr_auto#NN`；代码注释里的编号不带前缀（如 `#45`）。两者指的都是[归档仓库的 issue](https://github.com/LowGuiGui/gbfr_auto/issues)，不是本仓库的。
+本仓库的历史从 Windows 版开始，前 84 个提交是从归档仓库机械筛选出来的，做法和新旧提交的对照见 [docs/provenance](docs/provenance/README.md)。
 
 ## 关于 AI 编写
 
 - **工具**：Claude Code 和 OpenAI Codex，在仓库所有者的指示下工作。
-- **范围**：
-  - 除上游作者的原始代码以外的全部内容：从归档仓库带过来的 fork 改动（2026-08-23 至 2026-10-02），以及此后在本仓库所做的一切。
-  - AI 辅助提交通过 `Co-Authored-By` 标注实际参与的助手；旧提交标注 Claude，本次 Linux 清理标注 Codex。上游的 6 个提交和 2026-08-23 的 3 个初始配置提交没有这类标注。
+- **范围**：除上游作者的原始代码以外的全部内容，包括从归档仓库带过来的 fork 改动（2026-08-23 至 2026-10-02）和此后在本仓库所做的一切。AI 辅助提交通过 `Co-Authored-By` 标注实际参与的助手；上游的 6 个提交和 2026-08-23 的 3 个初始配置提交没有这类标注。
 - **审查**：**没有人工逐行审查。** 所有者负责项目方向。
-- **验证**：
-  - Linux 自动化测试，以及 Ruff 和 REUSE 检查。当前覆盖范围和真实游戏验证的限制见 [tests/README.md](tests/README.md)。
-  - Maa 候选版本的真实游戏验收与自动化测试分别记录，见[当前方向与进度](#当前方向与进度)及 [Maa 使用说明](docs/maa.md)。
-- **风险**：脚本会向游戏发送输入。GPL 不提供任何担保（GPL-2.0 第 11、12 条）。
+- **验证**：自动化测试的范围见[测试说明](tests/README.md)，真实游戏里的检查见[验证记录](docs/validation.md)，两者分开记录。
+- **风险**：软件会向游戏发送输入。GPL 不提供任何担保（GPL-2.0 第 11、12 条）。
 - **版权**：AI 生成的内容能否受版权保护，目前在法律上尚无定论；在受保护的范围内，适用 [COPYRIGHT](COPYRIGHT) 中的许可。AI 的输出也可能与其训练数据相似。
 - **请勿**把这些代码提交给禁止 AI 生成内容的项目（例如 Gentoo、NetBSD、QEMU）。
 - 本说明也由 AI 辅助维护。
 
-## 注意事项
-
-- 这是非官方项目，与 Cygames 无关，也未经其认可。碧蓝幻想：Relink 及其美术素材归 Cygames, Inc. 所有。
-
 ## 许可证
 
-GPL-2.0-or-later：GPL 第 2 版，或者（由你选择）任何更新的版本。`opencv.py`、`pagetree.py` 和 `.gitignore` 原先含有上游按 GPL-2.0-only 授权的代码，2026-10-05 已经重写，上游的代码现在只留在 git 历史里。许可证全文在 [LICENSES/](LICENSES/)。`assets/resource/image/` 和 `tests/fixtures/maa/` 里的图片是游戏的美术素材，不在 GPL 之下。谁拥有什么、为什么这样划分，见 [COPYRIGHT](COPYRIGHT)。
+代码按 GPL-2.0-or-later 授权：GPL 第 2 版，或者（由你选择）任何更新的版本。许可证全文在 [LICENSES/](LICENSES/)。
+
+`assets/resource/image/` 和 `tests/fixtures/maa/` 里的图片是游戏的美术素材，不在 GPL 之下。谁拥有什么、为什么这样划分，见 [COPYRIGHT](COPYRIGHT)。
+
+这是非官方项目，与 Cygames 无关，也未经其认可。碧蓝幻想：Relink 及其美术素材归 Cygames, Inc. 所有。

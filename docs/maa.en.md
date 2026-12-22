@@ -1,19 +1,10 @@
 <!-- SPDX-FileCopyrightText: 2026 LowGuiGui <https://github.com/LowGuiGui> -->
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 
-# GBFR farming with Maa: user guide
+# GBFR Auto for Linux: user guide
 
-> [!IMPORTANT]
-> **0.3.0 is in development.** It has its own control window and no longer needs MXU. It
-> also no longer walks the menus to pick a quest: you open any quest at the quest counter,
-> the software takes over from there, farms it with the game's own Repeat Quest, and answers
-> 是 (yes) on every tenth-run confirmation so farming goes on. The control window passed its
-> real-game acceptance on 2026-11-23: 12 runs in a row from a quest's details page with no
-> intervention (across the tenth-run dialog), finish after this run during run 2's battle,
-> stop now during run 1's battle, and closing the window during a session, which asked first
-> and then stopped. What has been verified so far is in [Limits and evidence](#limits-and-evidence).
-
-The [Chinese guide](maa.md) is authoritative; this is its translation.
+The [Chinese guide](maa.md) is authoritative; this is its translation. How far the software has
+been verified in the real game is in the [validation record](validation.en.md).
 
 ## What it does
 
@@ -39,8 +30,8 @@ sure Repeat Quest is off and stops, and the game returns to town by itself.
 **In the game:**
 
 - The quest is unlocked and its matchmaking is set to 私人 (private). Any quest can be
-  used; the one measured so far is MANIAC Quakadile (解决沙漠狂徒). Other quests are covered
-  in [Limits and evidence](#limits-and-evidence).
+  used; the one measured so far is MANIAC Quakadile (解决沙漠狂徒). Other quests have not been
+  tried.
 - Full Assist (战斗托管模式) is on.
 - Your current AI party clears the quest reliably. The first time you farm a quest, set the
   count to 1 and check one run.
@@ -51,19 +42,49 @@ sure Repeat Quest is off and stops, and the game returns to town by itself.
 
 **On the computer:**
 
-1. Install GTK 4, libadwaita and their Python bindings for the window. The window runs on
+1. Get Gamescope 3.16.22 or later. The software captures the screen and sends keys through
+   it, so the game must run inside it. Check the version first:
+
+   ```sh
+   gamescope --version
+   ```
+
+   3.16.22 fixed PipeWire capture, which used to stall. An older version starts the game, but
+   after 开始 (Start) the software reports 截图没有成功 (the screenshot failed). Ubuntu 26.04
+   ships 3.16.20, which does not work; build a newer one from the
+   [upstream source](https://github.com/ValveSoftware/gamescope). 3.16.31 is the version
+   tested; 3.17 has not been.
+
+2. Have Steam start the game through Gamescope. In Steam, open the game's Properties →
+   General → Launch Options and enter:
+
+   ```text
+   gamescope -W 1920 -H 1080 -r 60 -- %command%
+   ```
+
+   `-W` and `-H` are the width and height: change them to suit your screen and keep 16:9.
+   `-r` is the frame-rate limit, and `-f` before them starts in full screen. If your newer
+   Gamescope is installed elsewhere, write its full path in place of `gamescope`.
+
+   This line has been tested only with a stand-in program: with the same arguments the
+   software could capture, press keys and stop. The real-game checks used other launch
+   arguments, at 2560×1440. Steam from Flatpak has not been tested.
+
+3. Install GTK 4, libadwaita and their Python bindings for the window, and `pw-dump`, which
+   the software uses to confirm that the capture comes from this game. The window runs on
    the system's own Python; no Python packages need installing. On Ubuntu (tested on Ubuntu
    26.04):
 
    ```sh
-   sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+   sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 pipewire-bin
    ```
 
    Package names on other distributions (not tested): the same on Debian;
-   `python3-gobject gtk4 libadwaita` on Fedora; `python-gobject gtk4 libadwaita` on Arch.
-   libadwaita 1.5 or later is needed.
+   `python3-gobject gtk4 libadwaita pipewire-utils` on Fedora;
+   `python-gobject gtk4 libadwaita pipewire` on Arch. libadwaita 1.5 or later is needed.
 
-2. Build a release directory. This needs Python 3.13 and `uv`:
+4. Build a release directory. This needs [`uv`](https://docs.astral.sh/uv/), which downloads
+   Python 3.13 by itself when it is missing:
 
    ```sh
    python3 tools/build_maa.py --output dist/gbfr-auto-0.3.0
@@ -78,7 +99,7 @@ sure Repeat Quest is off and stops, and the game returns to town by itself.
    to; settings, history and logs live in the folders listed under
    [Where files are kept](#where-files-are-kept).
 
-3. Add it to the application menu:
+5. Add it to the application menu:
 
    ```sh
    dist/gbfr-auto-0.3.0/install.sh
@@ -189,7 +210,9 @@ Common cases:
 |---|---|
 | No running game was found | Start the game through Steam, wait for a stable screen, and start again |
 | Several Gamescopes running GBFR were found | Keep only one game running |
-| A farming session is already running | Perhaps the one in an MXU release directory, or another window. Stop it first, then start |
+| A farming session is already running | Stop the other one first, then start. The MXU that the message mentions is the interface early development builds used |
+| The screenshot failed (截图没有成功) | Check `gamescope --version` first: nothing before 3.16.22 works. If the version is fine, check that the game is still running normally and start again |
+| The capture is unusable or has the wrong size | Set the game to 16:9 |
 | The screen did not reach the expected state in time | Look at the game, open the quest (details page or ready room) and start again. Usual causes: a wrong start screen, another quest already accepted, a dialog, a game language other than Simplified Chinese, no click in the window after launch |
 | The game or its Gamescope restarted or closed | Restart the game through Steam, wait for a stable screen, click in the window, open the quest and start again. Counted runs stand |
 | The quest failed | That run does not count; the game returns to town by itself. Use a stronger party or a lower difficulty, and check one run first |
@@ -235,147 +258,24 @@ directory's runner from starting; rebuild to fix that.
    no runner Python or no icon) and leaves the link alone; the link also stays put if
    installing fails part-way.
 
-To roll back, run `./install.sh` in the old directory. Earlier 0.3.0 development builds
-(those whose `install.sh` has no `current` link) write their own path into the menu entry,
-and GNOME's app grid keeps starting the old path until the entry has disappeared once: to go
-back to one of them, run `./uninstall.sh` in the current directory, wait a minute, then run
-the old directory's `./install.sh`. An older release directory with MXU (0.2.0, and the 0.3.0
-development builds that contain an `mxu` file) keeps using its own `./start.sh`; both share
-the session lock, so they never control the game at the same time; new MXU release
-directories can no longer be built. `./uninstall.sh` removes the menu entry, the icon and
-the link, but only when the link points
-at its own directory (or at a directory that no longer exists). Never update any part while
-a session is running.
+To roll back, run `./install.sh` in the old directory.
 
-## Limits and evidence
+`./uninstall.sh` removes the menu entry, the icon and the link, but only when the link points
+at its own directory (or at a directory that no longer exists). Never update any part while a
+session is running.
 
-**Supported.** MaaFramework 5.16.1 (the Python package, which brings its native libraries),
-Linux x86-64, a GNOME desktop: the window and its notifications may work on other desktops
+## Supported setup
+
+MaaFramework 5.16.1 (the Python package, which brings its native libraries), Linux x86-64, a GNOME desktop: the window and its notifications may work on other desktops
 but have not been tested there, and keeping the screen awake works on GNOME only. The window
 needs the system's Python with GTK 4 and libadwaita 1.5 or later; it was tested with GTK
 4.22.4 and libadwaita 1.9.1 on Ubuntu 26.04. Game 2.1.1, Simplified Chinese, 16:9, scaled to
 1280×720 for recognition. Screenshots come from Gamescope's PipeWire output and input goes
-through its libei interface; Gamescope 3.16.22 or later is needed (3.16.20's PipeWire capture
-stalls). One game and one session at a time; a second controller is refused. Private quests
-only.
-
-**Verified:** (everything but the first item was done on game 2.0.6)
-
-- A recheck on game 2.1.1 (2026-12-04, the game started the usual way, the window opened
-  from a release directory, the software unchanged): the first time a quest was accepted
-  after the update, the game asked once whether to turn on 支援角色自动加入. The software
-  does not know this question: after the one Return that accepts the quest it stopped with
-  its error for a screen that did not become the expected one, and pressed nothing else.
-  With 否 chosen by hand the game showed Quakadile's matchmaking settings; from there, with
-  a limit of 12, the software finished with no intervention in 55 minutes.
-  The software pressed only the seven expected keys: three to depart from matchmaking
-  settings, 3 on run 1's results to turn Repeat Quest on, Up and Return on run 10's dialog,
-  and 3 on run 12's results to turn it off. The window read the quest name, the session
-  ended in town, and no key was left held. One more run from the quest's details page
-  followed, and the question did not come back. The window's buttons were pressed by a
-  test script.
-- The game's own behaviour (2026-11-22, Quakadile, in a Gamescope that showed nothing on the
-  desktop and played no sound, driven by a measurement script):
-  - Tenth-run dialog: after Up and Return chose 是, the same page's toggle read
-    "撤销再次挑战" (repeat on), and when its countdown ended run 11 started without town;
-    runs 11 and 12 brought no dialog.
-  - Quest failure (solo, AI teammates removed): after QUEST FAILED came a single results page
-    with 0 rupees and "无奖励道具" (no reward items); with no input it returned to town after
-    30 seconds.
-  - Holding W during battle did not make this quest's battles shorter (6 runs against 5,
-    308 s against 299 s on average).
-  - The loading screen's AUTO SKIP stayed on across a game restart.
-- The runner against the real game (2026-11-22, from the command line, without MXU, the game
-  in its normal window): 3 runs from Quakadile's details page, with the quest name read; then
-  another session with finish after this run asked during run 2's battle, which ended in
-  town after 2 runs. No key was left held after either session, and the screen was kept
-  awake only while a session ran.
-- The control window (2026-11-23, in a private headless GNOME Shell, with the scripted game
-  in place of the runner's game): 3 runs to the end, finish after this run during run 2's
-  battle (2 runs done), stop now, the key-up after a runner that died and after one that
-  would not stop, the confirmation when closing, the display settings, a single window, and
-  the desktop notification on finishing. The built release directory, with no game running,
-  answered Start by asking for the game to be started, and the installed menu entry opened
-  the window.
-- The control window's real-game acceptance (2026-11-23, the game started the usual way,
-  the window opened from a release directory): started on Quakadile's details page with a
-  limit of 12 and finished with no intervention; the software pressed only the eight expected
-  keys, answered 是 on run 10's dialog, and the window read the quest name. 本轮后停 (finish
-  after this run) during run 2's battle ended in town after 2 runs; 立即停止 (stop now) during
-  run 1's battle stopped the keys at once, and the game finished that battle and returned to
-  town by itself; closing the window during a session asked first, then stopped and closed,
-  and the runner exited. The window's per-run times were within 0.1 s of MaaFramework's log;
-  the screen was kept awake only while a session ran; no key was left held after any
-  session. The window's buttons were pressed by a test script, not with a pointer.
-- 0.3.0's development version against the real game (2026-11-22, through MXU, in a
-  Gamescope that showed nothing on the desktop and played no sound): started on Quakadile's
-  details page with a limit of 12 and finished with no intervention. The software pressed
-  only the eight expected keys: four to depart, 3 on run 1's results to turn Repeat Quest on,
-  Up and Return on run 10's dialog, and 3 on run 12's results to turn it off. After 是, run
-  11 started 72 seconds later without town, the same gap as every other run. It ended in
-  town; the control panel read the quest name "解决沙漠狂徒", and MXU's log showed each count
-  and the finish.
-- 0.2.0-rc.1's real-game acceptance (2026-11-22, through MXU, game window in the
-  background): 12 Quakadile runs in a row with no intervention (that version let the
-  tenth-run dialog time out and accepted the quest again from town); finish requested
-  during battle 2; stop now during battle 1. MXU's log showed each count and the finish; a
-  second controller was refused.
-- 0.3.0's offline tests: scripted-game scenarios built from the measured behaviour,
-  including 是 on the tenth run, three 是 answers in a row when farming until stopped, a
-  cursor that never reaches 是, a dialog left unanswered until town, a failure with Repeat
-  Quest on and off, and a failure page first recognised by the count's recheck; recognition
-  of 19 measured screenshots (masked to the regions read), including the failure page and
-  the dialog with the cursor on 是 and on 否; and a frame-by-frame replay of that day's
-  failed run and 12-run block through the new recognition.
-
-**Not yet verified:** in the real-game acceptance the window's buttons were pressed by a
-test script, and nobody has watched the desktop notifications appear on a real desktop.
-Against the real game, 0.3.0 has started only from a quest's details page and from
-matchmaking settings; starting from the ready room or the ready panel has been checked only
-on measured screenshots. On game 2.1.1 only continuous farming was rechecked: finish after
-this run, stop now, closing the window and a quest failure were not repeated there, and no
-session ran with 支援角色自动加入 turned on. This version has not repeated the refusal of a second controller in the real
-game, and it has not met a real failure (failure handling is tested only against the
-scripted game). Only Quakadile was measured: other quests' battle screens,
-objective text and battle lengths have not been seen. The dialog at run 20, what 否 does,
-and what pressing 3 (retry) does on a failure page are untested. The pre-key check has not
-yet been seen stopping a held key in the real game.
+through its libei interface; Gamescope 3.16.22 or later is needed. One game
+and one session at a time; a second controller is refused. Private quests only.
 
 **Out of scope:** starting the game, continuing from the title screen, walking to the
 counter and picking a quest, equipment, spending materials, story progress, battle input;
-other languages, resolutions and aspect ratios. Whether Full Assist and AI teammates clear a
+other languages and aspect ratios. Whether Full Assist and AI teammates clear a
 quest depends on your party. For the difference between useful progression goals and the
 quests verified so far, see [progression scope](progression.md).
-
-## Development
-
-- The task, its text and the verified quests are in `assets/catalog.json`;
-  `tools/maa_catalog.py` renders `assets/interface.json` from it.
-- Recognition and flow are in `assets/resource/pipeline/farming.json`: `GBFR_See_*` nodes
-  say what is visible, and action nodes combine them with the Agent's `GBFRSession` gate. No
-  recognition depends on a quest's name.
-- `maa_agent.py` counts runs and decides when to stop, `maa_session.py` holds the counting
-  rules, `maa_guard.py` checks the target and each key, and `maa_messages.py` turns stop
-  reasons into the Chinese messages above.
-- `control_window.py` is the window, and `control_view.py` holds the rules for what it shows
-  and when each button can be pressed (no GTK needed, so CI tests them). For each session
-  the window starts a `maa_runner.py` child and talks to it in `maa_protocol.py`'s JSON
-  lines; the runner's command line is described in [tools/README.md](../tools/README.md).
-- The release directory's start, install and uninstall scripts are in `assets/bundle/`, and
-  the icon is in `assets/icons/`.
-
-Health check:
-
-```sh
-.venv/bin/pytest
-.venv/bin/ruff check .
-.venv/bin/reuse lint
-```
-
-The recognition fixtures need the OCR model: point `GBFR_MAA_OCR_MODEL` at a `model`
-directory, or fetch it with `python3 tools/build_maa.py --ocr-only --output <dir>`.
-`tools/maa_replay.py` runs recognition on screenshots offline, and `tools/maa_fixtures.py`
-turns a screenshot into a committable fixture. The window's smoke test,
-`tests/window_smoke.py`, runs locally only: it opens the window and presses its buttons by
-itself, so run it in a private desktop session. See the [test notes](../tests/README.md) for
-what the tests cover.
