@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 LowGuiGui <https://github.com/LowGuiGui>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""framediff.py —— A4 的判定逻辑。
+"""framediff.py —— A4 的判定逻辑，以及空帧检查。
 
 真机上这一段只跑一次，而它要区分的两种情况（游戏停了 / 游戏在跑但不理输入）修法
 完全不同。判错方向比没测更糟，所以判定的每条分支都要在这里走一遍。
@@ -13,10 +13,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import framediff  # noqa: E402
+from framediff import BLANK_FRAME_STD, is_blank_frame  # noqa: E402
 
 
 def _frame(value, size=(8, 8), channels=3):
@@ -150,3 +152,56 @@ class TestInputVerdict:
     def test_reduced_motion_still_allows_an_input_answer(self):
         """后台降帧不妨碍判断输入有没有进去。"""
         assert framediff.input_verdict(_stats(3.0), _stats(12.0), "reduced")[0] == "reaching"
+
+
+class TestBlankFrameGuard:
+    """截图后端可能"成功"地交回一张全黑或纯色的图，那样的帧不能拿来判断。"""
+
+    def test_all_black_ndarray_is_blank(self):
+        assert is_blank_frame(np.zeros((100, 100, 3), dtype=np.uint8))
+
+    def test_solid_colour_is_blank(self):
+        frame = np.zeros((100, 100, 3), dtype=np.uint8)
+        frame[:] = (17, 42, 99)
+        assert is_blank_frame(frame)
+
+    def test_all_black_pil_image_is_blank(self):
+        assert is_blank_frame(Image.new("RGB", (64, 64), (0, 0, 0)))
+
+    def test_none_is_blank(self):
+        assert is_blank_frame(None)
+
+    def test_real_content_is_not_blank(self):
+        noise = np.random.default_rng(1).integers(0, 255, (100, 100, 3), dtype=np.uint8)
+        assert not is_blank_frame(noise)
+
+    def test_faint_content_is_not_blank(self):
+        """几乎全黑但有真实内容的画面不能被误杀。"""
+        frame = np.zeros((100, 100, 3), dtype=np.uint8)
+        frame[40:60, 40:60] = 40
+        assert not is_blank_frame(frame)
+
+    def test_the_threshold_sits_between_noise_and_content(self):
+        """原来这条测试把函数自己的算式抄了一遍再断言相等 —— 永远不会失败。
+
+        真正要钉住的是阈值放在哪：压缩噪点该被判成空白，一小块真实内容不该。
+        """
+        rng = np.random.default_rng(11)
+        noise = np.full((100, 100, 3), 8, dtype=np.uint8)
+        noise[rng.random((100, 100)) < 0.02] = 9      # 极轻微的抖动
+        assert is_blank_frame(noise), "近乎纯色的画面应判为空白"
+
+        content = np.full((100, 100, 3), 8, dtype=np.uint8)
+        content[45:55, 45:55] = 200                   # 一小块真实内容
+        assert not is_blank_frame(content), "有内容的画面不该被误杀"
+
+    def test_two_colours_of_equal_brightness_are_not_blank(self):
+        """按通道判，不是按亮度判：左红右蓝、亮度相同的画面是内容，不是死图。"""
+        frame = np.zeros((100, 100, 3), dtype=np.uint8)
+        frame[:, :50] = (90, 0, 0)
+        frame[:, 50:] = (0, 0, 90)
+        assert not is_blank_frame(frame)
+
+    def test_the_default_tolerance_is_the_documented_constant(self):
+        frame = np.zeros((20, 20, 3), dtype=np.uint8)
+        assert is_blank_frame(frame) == is_blank_frame(frame, tolerance=BLANK_FRAME_STD)

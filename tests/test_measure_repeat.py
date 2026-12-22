@@ -3,9 +3,16 @@
 
 import argparse
 
+from types import SimpleNamespace
+
 import pytest
 
-from tools.measure_repeat import ROOT, Observation, Planner, Settings, private_out, repeat_state
+from maa_guard import key_codes
+from nested_x import KEYMAP, nested
+from tools import measure_repeat
+from tools.measure_repeat import (
+    KEYS, ROOT, LiveGame, Observation, Planner, Settings, private_out, repeat_state,
+)
 
 
 def feed(planner, steps):
@@ -225,3 +232,56 @@ def test_escape_waits_for_a_frame_whose_label_reads_off():
     readable = obs_feed(planner, [Observation(2, "tips", auto_skip="off")])
     assert unreadable == []
     assert readable == [(2, "Escape")]
+
+
+FULL_KEYMAP = {**KEYMAP, 36: ["Return"], 111: ["Up"]}
+
+
+def live_game(monkeypatch, *, releases=True):
+    """A LiveGame on the fake nested display; native key jobs move the keys there."""
+    d, w = nested(keymap=FULL_KEYMAP)
+    game = LiveGame.__new__(LiveGame)
+    game.display, game.window, game.codes = d, w.game, key_codes(d, KEYS)
+    game.check = lambda now, full=False: None
+    game._wait_job = lambda job, seconds: job
+    sent = []
+
+    def down(code):
+        sent.append(("down", code))
+        d.keys_down.add(code + 8)
+
+    def up(code):
+        sent.append(("up", code))
+        if releases:
+            d.keys_down.discard(code + 8)
+    game.controller = SimpleNamespace(post_key_down=down, post_key_up=up)
+    clock = iter(range(1000))
+    monkeypatch.setattr(measure_repeat.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(measure_repeat.time, "sleep", lambda s: None)
+    return game, d, w, sent
+
+
+def test_a_press_is_sent_and_seen_to_come_up(monkeypatch):
+    game, _, _, sent = live_game(monkeypatch)
+    receipt = game.press("3")
+    assert sent == [("down", 4), ("up", 4)]
+    assert receipt["down"] < receipt["up"] < receipt["released"]
+
+
+@pytest.mark.parametrize("change, reason", [
+    (lambda d, w: setattr(d, "focus", w.overlay), "focus"),
+    (lambda d, w: setattr(w.root, "state", 1 << 2), "modifier"),
+    (lambda d, w: d.keys_down.add(12), "already held"),
+])
+def test_a_press_is_refused_before_anything_is_sent(monkeypatch, change, reason):
+    game, d, w, sent = live_game(monkeypatch)
+    change(d, w)
+    with pytest.raises(RuntimeError, match=reason):
+        game.press("3")
+    assert sent == []
+
+
+def test_a_key_that_stays_down_stops_the_measurement(monkeypatch):
+    game, _, _, _ = live_game(monkeypatch, releases=False)
+    with pytest.raises(RuntimeError, match="release was not observed"):
+        game.press("3")

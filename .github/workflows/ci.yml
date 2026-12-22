@@ -3,8 +3,7 @@
 
 # CI for gbfr-auto-linux.
 #
-# Ubuntu only. The core is platform-free, and Linux is the platform it is headed
-# for. The job names below are the checks the dev ruleset requires, so renaming
+# Ubuntu only: the program runs on Linux. The job names below are the checks the dev ruleset requires, so renaming
 # a job means updating the ruleset in the same change.
 
 name: ci

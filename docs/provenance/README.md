@@ -78,6 +78,16 @@ Left in the archive:
 The history contains a single rename, `tools/vigem.py` to `vigem.py`. git-filter-repo does
 not follow renames, which is why both paths are listed.
 
+## The first Linux command line
+
+`gbfr_auto.py` and its battle loop (`farm.py`, `backend.py`, `supervisor.py`, `pages.py`,
+`pagetree.py`, `config.py`, `opencv.py`, `xtest_input.py`, `template/` and their tests) were the
+first Linux version: `gamescopectl` screenshots, template matching and XTest input. The control
+window and its MaaFramework runner replaced it, and it left the tree on 2026-12-21. The last
+commit that has all of it is `122e65f`:
+
+    git restore --source=122e65f -- gbfr_auto.py farm.py
+
 ## Commit messages
 
 Every bare `#NN` became `gbfr_auto#NN`, which GitHub does not turn into a link. Left

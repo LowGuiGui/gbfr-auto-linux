@@ -11,7 +11,7 @@
         gamescope 在 PipeWire 里的视频节点。只读。
     L2  后台能不能截到图：X11 GetImage（根窗口和游戏窗口）、gamescopectl 截图，以及从
         gamescope 的 PipeWire 节点取一帧，在聚焦、失焦、被遮住三种状态下各截一次。全黑算
-        失败，由 opencv.is_blank_frame 判定。每一轮再连续取流几秒，量 PipeWire 的帧率。
+        失败，由 framediff.is_blank_frame 判定。每一轮再连续取流几秒，量 PipeWire 的帧率。
     L3  经 XTest 送进嵌套 X 的 Escape，游戏收不收，宿主桌面会不会也收到。发之前先问。
     L4  失焦以后游戏停不停：聚焦、失焦各连拍一段，用 framediff 的 A4 判定；同时记下
         游戏窗口收到的 FocusIn/FocusOut 和 gamescope 根窗口属性的变化。
@@ -590,11 +590,9 @@ class PipeWireCapture:
 
 def grade_frame(frame):
     """"content"、"blank" 或 "failed"。全黑或纯色算 blank：截图"成功"了也没用。"""
-    from opencv import is_blank_frame
-
     if frame is None:
         return "failed"
-    return "blank" if is_blank_frame(frame) else "content"
+    return "blank" if framediff.is_blank_frame(frame) else "content"
 
 
 def save_frame(frame, path):
