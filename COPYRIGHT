@@ -99,8 +99,8 @@ the archive.
 About the AI-written code
 -------------------------
 
-The fork's changes and this repository's code were written by an AI coding
-assistant (Anthropic's Claude Code) at the owner's direction, and were not
-reviewed line by line by a human. Whether AI-generated output is protected by
+The fork's changes and this repository's code were written by AI coding
+assistants (Anthropic's Claude Code and OpenAI's Codex) at the owner's
+direction, and were not reviewed line by line by a human. Whether AI-generated output is protected by
 copyright is unsettled; to the extent it is, the notices above apply. The
 README says more, including what has been verified and how.
