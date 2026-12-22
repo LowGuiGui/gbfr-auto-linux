@@ -105,10 +105,24 @@ def install_runtime(output, python):
                     "--require-hashes", "-r", str(lock)], check=True)
 
 
+def source_state():
+    """(commit, whether the tree has changes), or (None, None) when ROOT is not a git
+    checkout: a release's source archive has no history, and one unpacked inside some
+    other repository must not report that repository's commit."""
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True,
+                                       stderr=subprocess.DEVNULL).strip()
+    try:
+        if Path(git("rev-parse", "--show-toplevel")).resolve() != ROOT.resolve():
+            return None, None
+        return git("rev-parse", "HEAD"), bool(git("status", "--porcelain"))
+    except (OSError, subprocess.CalledProcessError):  # git is not installed, or no repository
+        return None, None
+
+
 def write_manifest(output, **fields):
     """bundle.json: where the bundle came from and a hash of every file outside .venv."""
-    source = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
-    dirty = bool(subprocess.check_output(["git", "-C", str(ROOT), "status", "--porcelain"], text=True))
+    source, dirty = source_state()
     files = {str(path.relative_to(output)): digest(path) for path in sorted(output.rglob("*"))
              if path.is_file() and ".venv" not in path.relative_to(output).parts}
     (output / "bundle.json").write_text(json.dumps({"source": source, "source_dirty": dirty,
