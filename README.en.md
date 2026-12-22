@@ -22,6 +22,10 @@ You open the quest you want at the quest counter, enter a number of runs and pre
 
 It is made for watching, not for the fastest possible farming.
 
+> [!NOTE]
+> **Status (2026-12-21): 0.3.0 is usable, and the project is paused.** The owner is not playing this game for now, so no new features are planned and game updates will not be rechecked.
+> If an update changes the game's screens or text, the software may not recognise them and will stop. Issues and pull requests are welcome, but may not get a quick answer.
+
 > [!WARNING]
 > **AI-written code.** This repository was written by AI coding assistants (Claude Code and OpenAI Codex) at the owner's direction and has **not been reviewed line by line by a human**.
 > The software sends key presses to the game, so review it yourself before running it. See [About the AI-written code](#about-the-ai-written-code).
