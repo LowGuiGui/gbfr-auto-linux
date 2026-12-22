@@ -94,7 +94,8 @@ pinned OCR model (`GBFR_MAA_OCR_MODEL`, or a bundle under `dist/`) and skips wit
 CI fetches the model.
 
 These checks do not prove a party's battle performance or the live timing of the
-game. Bounded live acceptance is separate; see [the Maa guide](../docs/maa.md).
+game. Bounded live acceptance is separate; see the
+[validation record](../docs/validation.en.md).
 
 | File | Covers |
 |---|---|

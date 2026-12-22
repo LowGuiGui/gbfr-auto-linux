@@ -169,14 +169,98 @@ def test_the_manifest_hashes_every_file_outside_the_environment(tmp_path, monkey
     (bundle / ".venv/bin/python").write_text("runtime")
     (bundle / "app").mkdir()
     (bundle / "app/control_window.py").write_text("window")
-    answers = {"rev-parse": "abc123\n", "status": ""}
-    monkeypatch.setattr(build_maa.subprocess, "check_output",
-                        lambda argv, text: answers[argv[3]])
+    monkeypatch.setattr(build_maa, "source_state", lambda: ("abc123", False))
     build_maa.write_manifest(bundle, kind="window")
     manifest = json.loads((bundle / "bundle.json").read_text())
     assert manifest["source"] == "abc123" and manifest["source_dirty"] is False
     assert manifest["kind"] == "window"
     assert manifest["files"] == {"app/control_window.py": hashlib.sha256(b"window").hexdigest()}
+
+
+def test_the_source_is_this_checkout_and_never_a_repository_around_it(tmp_path, monkeypatch):
+    """A release's source archive has no .git: the build must go on, and must not take the
+    commit of whatever repository the archive was unpacked in."""
+    import subprocess
+    import tools.build_maa as build_maa
+
+    def git(folder, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                               "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+                               "-C", str(folder), *args], check=True, capture_output=True,
+                              text=True, timeout=30).stdout.strip()
+
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))  # no repository above tmp_path
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    monkeypatch.setattr(build_maa, "ROOT", checkout)
+    assert build_maa.source_state() == (None, None)  # an archive, unpacked by itself
+    git(checkout, "init", "-q")
+    (checkout / "file").write_text("one")
+    git(checkout, "add", "file")
+    git(checkout, "commit", "-q", "-m", "one")
+    head = git(checkout, "rev-parse", "HEAD")
+    assert build_maa.source_state() == (head, False)
+    (checkout / "file").write_text("two")
+    assert build_maa.source_state() == (head, True)
+    inside = checkout / "unpacked"
+    inside.mkdir()
+    monkeypatch.setattr(build_maa, "ROOT", inside)  # an archive inside another repository
+    assert build_maa.source_state() == (None, None)
+    monkeypatch.setenv("PATH", str(tmp_path / "nothing"))  # git is not installed
+    monkeypatch.setattr(build_maa, "ROOT", checkout)
+    assert build_maa.source_state() == (None, None)
+
+
+def test_a_bundle_without_a_commit_still_names_its_version(tmp_path, monkeypatch):
+    import json
+    import control_view
+    import tools.build_maa as build_maa
+    (tmp_path / "app").mkdir()
+    (tmp_path / "interface.json").write_text(json.dumps({"version": "0.3.0"}))
+    monkeypatch.setattr(build_maa, "source_state", lambda: (None, None))
+    build_maa.write_manifest(tmp_path, kind="window")
+    assert control_view.app_version(tmp_path / "app") == "0.3.0"
+
+
+def local_links(folder, name):
+    """(target, anchor) of each relative link and image in a Markdown file."""
+    import re
+    text = re.sub(r"```.*?```", "", (folder / name).read_text(), flags=re.S)
+    found = re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'<img src="([^"]+)"', text)
+    return [link.partition("#")[::2] for link in found if "://" not in link]
+
+
+def anchors(path):
+    """GitHub's heading anchors: lower case, punctuation dropped, spaces to hyphens."""
+    import re
+    return {re.sub(r"[^\w\- ]", "", line.lstrip("#").strip().lower()).replace(" ", "-")
+            for line in path.read_text().splitlines() if re.match(r"#+ ", line)}
+
+
+def broken_links(folder, names):
+    return [(name, target, anchor) for name in names for target, anchor in local_links(folder, name)
+            if not (folder / name).parent.joinpath(target or (folder / name).name).exists()
+            or anchor and anchor not in anchors((folder / name).parent / (target or (folder / name).name))]
+
+
+def test_every_link_in_the_guides_resolves_in_the_repository_and_in_a_bundle(tmp_path):
+    from tools.build_maa import GUIDES, ROOT, assemble_window
+    pages = ["README.md", "README.en.md", "tests/README.md", "tools/README.md",
+             *(f"docs/{path.name}" for path in sorted((ROOT / "docs").glob("*.md")))]
+    assert len(local_links(ROOT, "README.md")) > 10  # the pattern finds links at all
+    assert broken_links(ROOT, pages) == []
+    bundle = assemble_window(tmp_path / "bundle", fake_downloads(tmp_path))
+    assert broken_links(bundle, ("README.md", *GUIDES)) == []
+
+
+def test_the_release_has_one_version():
+    import json
+    import tomllib
+    from tools.build_maa import ROOT
+    version = json.loads((ROOT / "assets/interface.json").read_text())["version"]
+    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"] == version
+    for name in ("README.md", "README.en.md", "docs/maa.md", "docs/maa.en.md"):
+        assert f"dist/gbfr-auto-{version}/install.sh" in (ROOT / name).read_text(), name
 
 
 def install_env(tmp_path):

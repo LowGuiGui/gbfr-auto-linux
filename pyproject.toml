@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 LowGuiGui <https://github.com/LowGuiGui>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# Project metadata, without a Python distribution build backend. The native
-# client bundle is built by tools/build_maa.py with separately pinned dependencies.
+# Project metadata, without a Python distribution build backend. The release
+# directory is built by tools/build_maa.py with separately pinned dependencies.
 
 [project]
 name = "gbfr-auto-linux"
-version = "0.1.0rc2"
-description = "Native Maa farming resources for Granblue Fantasy: Relink on Linux"
+version = "0.3.0"
+description = "Quest farming for Granblue Fantasy: Relink on Linux, with MaaFramework"
 requires-python = ">=3.12"
 # PEP 639. The code is GPL-2.0-or-later; the template images are the game's artwork,
 # outside the GPL. COPYRIGHT explains each part.

@@ -5,9 +5,9 @@ SPDX-License-Identifier: GPL-2.0-or-later
 
 # tools
 
-## Maa candidate tools
+## Tools for the current program
 
-The current client/resource path is described in [the Maa guide](../docs/maa.md).
+How the program is used is described in the [user guide](../docs/maa.en.md).
 
 | Tool | Purpose |
 |---|---|

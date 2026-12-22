@@ -33,3 +33,9 @@ SPDX-License-Identifier = "LicenseRef-Cygames-Game-Assets"
 path = ["assets/**/*.json"]
 SPDX-FileCopyrightText = "2026 LowGuiGui <https://github.com/LowGuiGui>"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# The control window with example data, drawn by the window itself. No game artwork.
+[[annotations]]
+path = ["docs/images/*.png"]
+SPDX-FileCopyrightText = "2026 LowGuiGui <https://github.com/LowGuiGui>"
+SPDX-License-Identifier = "GPL-2.0-or-later"

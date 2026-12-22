@@ -7,119 +7,127 @@ SPDX-License-Identifier: GPL-2.0-or-later
 
 # GBFR Auto for Linux
 
-[![Project Status: WIP – Initial development is in progress, but there has not yet been a stable, usable release suitable for the public.](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
+Lets Granblue Fantasy: Relink farm the same quest run after run on Linux while you sit back and watch.
 
-> [!IMPORTANT]
-> **Maa 0.3.0 is in development: it has its own control window and no longer needs MXU. Open any quest at the quest counter, and the software farms it with the game's own Repeat Quest, answering 是 (yes) on every tenth-run confirmation. The control window passed its real-game acceptance on 2026-11-23 (12 Quakadile runs in a row, finish after this run, stop now, closing the window during a session).**
->
-> Kept for rollback are 0.2.0-rc.1 (two material presets, walks the menus to accept the quest) and 0.1.0-rc.2 (returns to town after every run), which use the MXU client.
-> The new version uses this project's own window, MaaFramework's native Linux controller and this project's game resources. See the [Maa guide](docs/maa.en.md) for setup, use and stopping.
+<img src="docs/images/control-window.png" alt="The control window: quest name, successful runs, current stage and times, with buttons for start, finish after this run and stop now" width="380">
+
+*The control window, with example data. Its text is in Chinese only.*
+
+You open the quest you want at the quest counter, enter a number of runs and press 开始 (Start). The software accepts the quest and departs, then farms it with the game's own Repeat Quest:
+
+- Each results screen counts as one run. Every ten runs the game asks whether to continue; the software answers 是 (yes), and farming goes on without a trip to town.
+- When the count is reached, or you press 本轮后停 (finish after this run), it turns Repeat Quest off and ends once the game is back in town.
+- If a quest fails, a screen cannot be recognised or something takes too long, it stops, and the window says why and what to do.
+- Battles are left to the game's Full Assist mode and your AI party. The software presses nothing during a battle.
+
+It is made for watching, not for the fastest possible farming.
 
 > [!WARNING]
 > **AI-written code.** This repository was written by AI coding assistants (Claude Code and OpenAI Codex) at the owner's direction and has **not been reviewed line by line by a human**.
-> Review the validation scope below and the [test guide](tests/README.md) before running it.
+> The software sends key presses to the game, so review it yourself before running it. See [About the AI-written code](#about-the-ai-written-code).
 
-This is the Linux successor of the archived Windows version, [LowGuiGui/gbfr_auto](https://github.com/LowGuiGui/gbfr_auto).
-Open the quest to farm at the quest counter and choose a number of successful runs or no limit: the software accepts the quest, then farms and counts with the game's own Repeat Quest, answers 是 on every tenth-run confirmation, and ends in town.
-Combat depends on the game's Full Assist mode and the current AI party; the quests measured so far are recorded in [catalog.json](assets/catalog.json).
-It is meant for letting the game play run after run in the foreground while you watch; it does not aim at the fastest material farming.
+This file is a translation of the [Chinese README](README.md), which is authoritative.
 
-This file is a translation of the [Chinese README](README.md), which is canonical.
+## What you need
 
-## Direction and status
-
-Maa provides recognition, scheduling, capture and input. The interface is this project's own control window (GTK 4 and libadwaita), which starts one background program per session that calls MaaFramework's Python API directly; MXU, used before, is no longer needed.
-This project maintains game-screen recognition, the farming flow, the window and small accounting/stop hooks rather than another automation engine.
-
-| Component | Current scope |
+| | Requirement |
 |---|---|
-| Window/runtime | Its own control window (the system Python, GTK 4, libadwaita) and pinned MaaFramework 5.16.1; separate version directories preserve rollback |
-| Real-game validation | A recheck on game 2.1.1 (2026-12-04, software unchanged): 12 Quakadile runs in a row from matchmaking settings with no intervention, across the tenth-run dialog, ending in town; then one more run from the quest's details page. The first time a quest is accepted after the update the game asks once about 支援角色自动加入 (support characters join automatically), which the player must answer first. Everything below was done on 2.0.6. The control window (2026-11-23): 12 Quakadile runs in a row from the quest's details page with no intervention, finish after this run during run 2's battle, stop now during run 1's battle, and closing the window during a session (asked first, then stopped) all passed, with the window's buttons pressed by a test script; no real failure has been met yet. The background program it starts (2026-11-22, from the command line, the game in its normal window) finished 3 runs, and in another session stopped after run 2 as asked. 0.3.0 development version (2026-11-22, through MXU, game off the desktop): 12 Quakadile runs in a row from the quest's details page with no intervention, 是 on the tenth-run dialog continued without town, and it ended in town. The game behaviour it relies on (是 on the tenth run continues, a failure page returns to town by itself) was measured with a script the same day. 0.2.0-rc.1 (2026-11-22): 12 Quakadile runs in a row with no intervention (across the tenth-run dialog), finish after this run and stop now all passed; the new loop is not yet validated for Blizzadile. 0.1.0-rc.2: Chinese 2.0.6, 16:9, Seedhollow town; Quakadile passed 1/1 and five consecutive runs; Blizzadile passed 1/1 |
-| Quest scope | Any private quest, starting from the quest opened at the counter; no recognition depends on a quest name. Only Quakadile has been measured, recorded in [catalog.json](assets/catalog.json) |
-| Stop behavior | A number of successful runs (1-999) or until stopped; finish after the current run; immediate automation stop; a failed quest is not counted and stops the session |
-| Outside current support | Automatic title continuation, walking to the counter and picking a quest, taking over mid-battle or on a results screen, equipment/spending automation, battle input |
+| Game | The Steam version, **in Simplified Chinese**, at 16:9. Last tested with game 2.1.1 (2026-12-04) |
+| Quest | Unlocked, matchmaking set to 私人 (private), Full Assist on, and an AI party that clears it reliably |
+| System | Linux x86-64 with a GNOME desktop. Tested on Ubuntu 26.04 only |
+| Gamescope | **3.16.22 or later**, with the game running inside it. Check with `gamescope --version`. The 3.16.20 that Ubuntu 26.04 ships **does not work**: its capture stalls |
+| Window | The system's own Python with GTK 4 and libadwaita 1.5 or later |
+| Building | [`uv`](https://docs.astral.sh/uv/) and about 300 MB of space |
 
-A small success sample does not establish reliability for every party or extended unattended use.
-Normal game rewards and experience still apply. Unknown screens, defeat and timeouts stop automation.
+## Installing
 
-## Using the control window
+1. Install the system packages for the window and for capture. On Ubuntu:
 
-The window runs on the system Python with GTK 4 and libadwaita. On Ubuntu (tested on Ubuntu 26.04), install first:
+   ```sh
+   sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 pipewire-bin
+   ```
 
-```sh
-sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
-```
+   Package names for other distributions are in the [user guide](docs/maa.en.md#before-the-first-use).
 
-Package names for other distributions are in the [Maa guide](docs/maa.en.md). Then, with Python 3.13 and `uv` available, build a release directory and add it to the application menu:
+2. Get the source, build a release directory and add it to the application menu:
 
-```sh
-python3 tools/build_maa.py --output dist/gbfr-auto-0.3.0
-dist/gbfr-auto-0.3.0/install.sh
-```
+   ```sh
+   git clone --branch v0.3.0 https://github.com/LowGuiGui/gbfr-auto-linux.git
+   cd gbfr-auto-linux
+   python3 tools/build_maa.py --output dist/gbfr-auto-0.3.0
+   dist/gbfr-auto-0.3.0/install.sh
+   ```
 
-Start the game through Steam, open the quest to farm at the quest counter (stay on its details page or the ready room), and click once inside the game window.
-Open "GBFR 自动刷取" from the application menu, enter a number of runs or choose "until I stop it", and press Start.
-Use one run the first time you farm a quest to check the current party. The window shows the quest name, the count, the stage, the time taken and the recent sessions,
-and offers "finish after this run" and "stop now"; it sends a desktop notification when a session finishes or stops with an error.
+   The build downloads pinned versions of MaaFramework and the text-recognition model, checks every hash, and changes no system or Steam settings.
 
-The [Maa guide](docs/maa.en.md) covers prerequisites, what to do on errors, where files are kept and updating.
-Stopping the software does not pause or close the game; exit through the game's own menu.
+3. Make the game run inside Gamescope. In Steam, open the game's Properties → General → Launch Options and enter:
 
-## Development
+   ```text
+   gamescope -W 1920 -H 1080 -r 60 -- %command%
+   ```
 
-Requires Python 3.12 or newer; CI and the local setup use 3.13.
+   Change the size and frame rate to suit your screen, and keep 16:9. This line has been tested with a stand-in program only, not with the real game; see the [user guide](docs/maa.en.md#before-the-first-use).
 
-    uv venv --python 3.13
-    uv pip install -r requirements.txt -r requirements-dev.txt
-    .venv/bin/pytest
-    .venv/bin/ruff check .
-    .venv/bin/reuse lint
+## Using it
 
-- Every change goes on its own branch and reaches `dev` through a pull request.
-- Before anything merges into `dev`, CI must pass: `ruff`, `pytest`, and `reuse`, which checks that every file states its copyright holders and licence.
-- [tests/README.md](tests/README.md) says what the tests cover and what they cannot.
+1. Start the game through Steam, open the quest at the quest counter and stay on its details page or in the ready room.
+2. **Click once inside the game window.** Do this after every launch; without it, keys may not reach the game.
+3. Open "GBFR 自动刷取" from the application menu, enter a number of runs or turn on 一直刷 (until I stop it), and press 开始 (Start). The first time you farm a quest, set it to 1 run to check that your party can clear it.
 
-## Project structure
+Then leave the game alone. To stop:
 
-| File | What it does |
+- **本轮后停** (finish after this run): plays this run out and ends in town.
+- **立即停止** (stop now): stops pressing keys at once. The game does not pause; if Repeat Quest is on, it keeps farming by itself, at most up to the next tenth-run dialog.
+
+Stopping the software does not close the game; quit through the game's own menu. The [user guide](docs/maa.en.md) covers every screen, what to do on errors, where files are kept and how to update.
+
+## How far it has been verified
+
+In the real game:
+
+- 12 runs in a row with no intervention, across the tenth-run dialog, ending in town: done on game 2.0.6 and on 2.1.1.
+- Finish after this run, stop now, and closing the window during a session: done on 2.0.6 only.
+
+What remains uncertain:
+
+- **Only one quest has been measured with this version's flow**: MANIAC Quakadile (解决沙漠狂徒). Recognition does not depend on the quest's name, so other quests should work, but none has been tried.
+- No quest has failed in the real game so far; failure handling was tested only against a simulated game.
+- The software has not farmed in the real game since 2026-12-04. The code changes since then removed an old program that was no longer used and left the parts that run unchanged.
+
+A few successful samples do not prove that every party or long unattended use is reliable. The [validation record](docs/validation.en.md) tells how each check went.
+
+**Out of scope:** starting the game, walking to the counter and picking a quest, taking over mid-battle, equipment, spending materials, story progress, battle input; other languages and aspect ratios.
+
+## More documentation
+
+| Document | What it covers |
 |---|---|
-| `assets/catalog.json`, `assets/interface.json` | Material goals, prerequisites and standard client options |
-| `assets/resource/` | Shared native Maa recognition and quest flow |
-| `maa_agent.py`, `maa_guard.py`, `maa_session.py`, `maa_target.py`, `maa_messages.py` | Target/input checks, ownership, successful-run accounting, stop semantics and Chinese stop explanations |
-| `control_window.py`, `control_view.py`, `maa_runner.py`, `maa_protocol.py`, `maa_options.py` | The control window and the rules for what it shows and allows; the background program (runner), one per session; the JSON-lines protocol between them; `interface.json`'s options |
-| `tools/build_maa.py`, `assets/bundle/`, `assets/icons/` | The release-directory build, its start/install/uninstall scripts and icon |
-| `framediff.py` | how much changed between two frames; the probe uses it to tell a paused game from a running one |
-| `applog.py` | logging |
-| `gamescope.py` | finding the game's gamescope (its processes, nested X display and game window) and connecting to it; the tools also capture frames with `gamescopectl` through it |
-| `control.py` | the session lock, and the stop, pause and resume switches with the private local socket that sets them |
-| `tools/linux_probe.py` | the Linux probe; see [tools/README.md](tools/README.md) |
-| `docs/provenance/` | how this repository's history was produced from the archive |
+| [User guide](docs/maa.en.md) | Installation details, everything in the window, ways to stop, errors, updating and rolling back |
+| [Validation record](docs/validation.en.md) | How each real-game check and measurement went, and what has not been verified |
+| [Development](docs/development.en.md) | Setup, code layout, tests and how changes land |
+| [Progression scope](docs/progression.md) | Which progression goals suit this kind of farming |
 
-## History
+## Where it comes from
 
-This repository's history begins with the Windows version's. Its first 84 commits were filtered mechanically out of the archive; [docs/provenance](docs/provenance/README.md) records how, maps old commits to new ones, and explains how to bring back the app layer kept in history.
+This is the Linux successor of the archived Windows version, [LowGuiGui/gbfr_auto](https://github.com/LowGuiGui/gbfr_auto), which is a fork of [zhiyual/gbfr_auto](https://github.com/zhiyual/gbfr_auto). [MaaFramework](https://github.com/MaaXYZ/MaaFramework) provides recognition, capture and input; this project maintains the recognition rules for the game's screens, the farming flow and the control window.
 
-Issue numbers in the older commit messages read `gbfr_auto#NN`, and those in code comments are bare (such as `#45`). Both refer to the [archive's issues](https://github.com/LowGuiGui/gbfr_auto/issues), not this repository's.
+This repository's history begins with the Windows version's. Its first 84 commits were filtered mechanically out of the archive; [docs/provenance](docs/provenance/README.md) records how, and maps old commits to new ones.
 
 ## About the AI-written code
 
 - **Tools**: Claude Code and OpenAI Codex, working at the owner's direction.
-- **Scope**:
-  - Everything except upstream's original code: the fork's changes carried over from the archive (2026-08-23 to 2026-10-02), and everything done in this repository since.
-  - AI-assisted commits identify the contributing assistant in a `Co-Authored-By` trailer. Older commits name Claude; the Linux cleanup names Codex. Upstream's 6 commits and the 3 initial setup commits of 2026-08-23 have no such trailer.
+- **Scope**: everything except upstream's original code: the fork's changes carried over from the archive (2026-08-23 to 2026-10-02), and everything done in this repository since. AI-assisted commits identify the contributing assistant in a `Co-Authored-By` trailer; upstream's 6 commits and the 3 initial setup commits of 2026-08-23 have no such trailer.
 - **Review**: **no human line-by-line review.** The owner sets the project direction.
-- **Verification**:
-  - Automated tests on Linux, with Ruff and REUSE checks. See [tests/README.md](tests/README.md) for the current coverage and live-game limitations.
-  - Real-game acceptance of the Maa candidate is recorded separately from automated checks; see [Direction and status](#direction-and-status) and the [Maa guide](docs/maa.en.md).
-- **Risk**: the bot sends input to the game. The GPL provides no warranty (GPL-2.0 sections 11 and 12).
+- **Verification**: the [test notes](tests/README.md) say what the automated tests cover, and the [validation record](docs/validation.en.md) lists the real-game checks. The two are recorded separately.
+- **Risk**: the software sends input to the game. The GPL provides no warranty (GPL-2.0 sections 11 and 12).
 - **Copyright**: whether AI-generated output is protected by copyright is legally unsettled. To the extent it is, the licence in [COPYRIGHT](COPYRIGHT) applies. AI output may also resemble its training data.
 - **Please do not** submit this code to projects that ban AI-generated contributions (for example Gentoo, NetBSD, QEMU).
 - This README is also maintained with AI assistance.
 
-## Notes
-
-- This is an unofficial project, not affiliated with or endorsed by Cygames. Granblue Fantasy: Relink and its artwork belong to Cygames, Inc.
-
 ## Licence
 
-GPL-2.0-or-later: version 2 of the GPL or, at your option, any later version. `opencv.py`, `pagetree.py` and `.gitignore` used to contain upstream's GPL-2.0-only code; they were rewritten on 2026-10-05, and upstream's code now exists only in the git history. The licence texts are in [LICENSES/](LICENSES/). The images in `assets/resource/image/` and `tests/fixtures/maa/` are the game's artwork and are not under the GPL. [COPYRIGHT](COPYRIGHT) says who holds what, and why.
+The code is licensed under GPL-2.0-or-later: version 2 of the GPL or, at your option, any later version. The licence texts are in [LICENSES/](LICENSES/).
+
+The images in `assets/resource/image/` and `tests/fixtures/maa/` are the game's artwork and are not under the GPL. [COPYRIGHT](COPYRIGHT) says who holds what, and why.
+
+This is an unofficial project, not affiliated with or endorsed by Cygames. Granblue Fantasy: Relink and its artwork belong to Cygames, Inc.

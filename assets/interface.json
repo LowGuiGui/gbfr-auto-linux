@@ -2,7 +2,7 @@
   "interface_version": 2,
   "name": "GBFRLinux",
   "label": "GBFR 自动刷取",
-  "version": "0.3.0-dev",
+  "version": "0.3.0",
   "license": "GPL-2.0-or-later",
   "description": "简体中文界面；私人任务与 AI 队友。在任务柜台打开任意任务，用游戏自带的“再次挑战”连刷，第 10 次确认时选“是”接着刷；可设成功次数或一直刷，可选择本轮后停止。",
   "controller": [
