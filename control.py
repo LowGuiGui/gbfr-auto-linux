@@ -5,11 +5,11 @@
 """停下、暂停、接着跑：循环那边的开关，和从别处拨动它的一条本地套接字。
 
 GNOME 的 Wayland 会话里，Python 拿不到全局热键：pynput 只看得到发给 XWayland 窗口的键。所以
-停下和暂停走一条 Unix 套接字。循环开着 $XDG_RUNTIME_DIR/gbfr-auto-linux.sock，命令行的
-stop、pause、resume、status 连过去发一个词；所有者再把 stop 和 pause 绑到 GNOME 的自定义
-快捷键上（设置、键盘、自定义快捷键），在哪个窗口里都按得到。终端里的 Ctrl+C 也是停下。
+停下和暂停走一条 Unix 套接字。会话开着 $XDG_RUNTIME_DIR/gbfr-auto-linux.sock，别的进程用 send()
+连过去发一个词：stop、pause、resume、status。控制窗口不走这里，它经后台程序的标准输入发命令
+（maa_protocol.py）；这条套接字和它旁边的锁保证同一时间只有一个会话。
 
-Controls 是循环看的那一面（farm.Farm 的 controls）：stop_requested、paused 两个属性，
+Controls 是循环看的那一面：stop_requested、paused 两个属性，
 pause(理由)，以及 wait(秒)。停止命令一到，wait 立刻返回，停下不用等完一整轮。暂停和接着跑
 也会叫醒 wait：它拿现在的暂停状态和循环上一次读到的比，不一样就返回，所以在"看过了"和
 "开始等"之间来的命令不会被睡过去，读别的开关也不会把它算成看过了。

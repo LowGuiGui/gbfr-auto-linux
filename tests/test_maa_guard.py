@@ -11,7 +11,7 @@ import pytest
 import maa_guard
 from maa_guard import NativeGuard, input_conflict, key_codes, key_nodes, validate_controller
 from maa_target import ProbeError
-from test_xtest_input import KEYMAP, nested
+from nested_x import KEYMAP, nested
 
 ROOT = Path(__file__).resolve().parents[1]
 THREE = (12, 0x33)  # keycode and keysym of "3" in the fake nested keyboard map
@@ -237,3 +237,20 @@ def test_lost_is_none_while_the_target_lives_or_cannot_be_judged(monkeypatch):
     def broken(target):
         raise OSError("unexpected")
     assert watched(monkeypatch, broken).lost() is None
+
+
+class TestTheDoubleFollowsPythonXlib:
+    """nested_x.py's names have to match python-xlib's own, or these tests would pass
+    while the real check raises."""
+
+    def test_the_display_methods_exist(self):
+        from Xlib import display
+        for method in ("keysym_to_keycode", "keycode_to_keysym", "get_modifier_mapping",
+                       "get_keyboard_mapping", "query_keymap", "get_input_focus", "screen"):
+            assert hasattr(display.Display, method), method
+
+    def test_the_replies_carry_these_fields(self):
+        from Xlib.protocol import display, request
+        pointer = {f.name for f in request.QueryPointer._reply.fields}
+        setup = {f.name for f in display.ConnectionSetupRequest._success_reply.fields}
+        assert "mask" in pointer and {"min_keycode", "max_keycode"} <= setup

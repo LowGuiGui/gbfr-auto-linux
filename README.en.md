@@ -65,20 +65,6 @@ and offers "finish after this run" and "stop now"; it sends a desktop notificati
 The [Maa guide](docs/maa.en.md) covers prerequisites, what to do on errors, where files are kept and updating.
 Stopping the software does not pause or close the game; exit through the game's own menu.
 
-## Legacy command-line implementation
-
-`gbfr_auto.py`, `farm.py` and the XTest battle loop remain as historical implementation and diagnostic references.
-Maa acceptance does not validate the legacy loop. Its default command only recognizes and logs without sending input:
-
-```sh
-.venv/bin/python gbfr_auto.py run
-.venv/bin/python gbfr_auto.py status
-.venv/bin/python gbfr_auto.py stop
-```
-
-The legacy loop and Maa share one session lock and cannot control the game together.
-Historical probe results are in [tools](tools/README.md).
-
 ## Development
 
 Requires Python 3.12 or newer; CI and the local setup use 3.13.
@@ -95,9 +81,6 @@ Requires Python 3.12 or newer; CI and the local setup use 3.13.
 
 ## Project structure
 
-The first five rows are the Maa path. The legacy CLI and shared checks remain in
-the repository.
-
 | File | What it does |
 |---|---|
 | `assets/catalog.json`, `assets/interface.json` | Material goals, prerequisites and standard client options |
@@ -105,20 +88,10 @@ the repository.
 | `maa_agent.py`, `maa_guard.py`, `maa_session.py`, `maa_target.py`, `maa_messages.py` | Target/input checks, ownership, successful-run accounting, stop semantics and Chinese stop explanations |
 | `control_window.py`, `control_view.py`, `maa_runner.py`, `maa_protocol.py`, `maa_options.py` | The control window and the rules for what it shows and allows; the background program (runner), one per session; the JSON-lines protocol between them; `interface.json`'s options |
 | `tools/build_maa.py`, `assets/bundle/`, `assets/icons/` | The release-directory build, its start/install/uninstall scripts and icon |
-| `opencv.py` | template matching, and the guard against blank frames |
-| `pages.py` | the engine that works out which screen is showing, from an ordered rule tree |
-| `pagetree.py` | the game's actual tree: which templates, which screens, and what to do on each |
 | `framediff.py` | how much changed between two frames; the probe uses it to tell a paused game from a running one |
-| `backend.py` | the input vocabulary (move, battle, again, confirm, release all), implemented for Linux keyboard/mouse |
-| `supervisor.py` | stopping when the selected window disappears, is replaced, or loses input |
-| `config.py` | the TOML configuration |
 | `applog.py` | logging |
-| `gamescope.py` | finding the game's gamescope (its processes, nested X display and game window), and capturing frames with `gamescopectl`; for the loop, also cutting gamescope's black bars and scaling frames back to the game's own resolution. The probe and the platform layer use it |
-| `xtest_input.py` | keyboard and mouse input for the game through XTest on gamescope's nested X server: only to the game's window, only the configured keys, and a dry run unless told otherwise |
-| `farm.py` | the battle loop: capture, recognise, act, and stop rather than guess; no platform code |
-| `control.py` | stop, pause and resume: the switches the loop reads, and the private local socket that sets them |
-| `gbfr_auto.py` | the command line: `run` (a dry run unless `--live`), `stop`, `pause`, `resume`, `status`, `release` |
-| `template/` | the reference images matched against the screen |
+| `gamescope.py` | finding the game's gamescope (its processes, nested X display and game window) and connecting to it; the tools also capture frames with `gamescopectl` through it |
+| `control.py` | the session lock, and the stop, pause and resume switches with the private local socket that sets them |
 | `tools/linux_probe.py` | the Linux probe; see [tools/README.md](tools/README.md) |
 | `docs/provenance/` | how this repository's history was produced from the archive |
 
@@ -137,7 +110,7 @@ Issue numbers in the older commit messages read `gbfr_auto#NN`, and those in cod
 - **Review**: **no human line-by-line review.** The owner sets the project direction.
 - **Verification**:
   - Automated tests on Linux, with Ruff and REUSE checks. See [tests/README.md](tests/README.md) for the current coverage and live-game limitations.
-  - Real-game acceptance of the Maa candidate is recorded separately from automated checks; see [Direction and status](#direction-and-status) and the [Maa guide](docs/maa.en.md). It does not establish acceptance of the legacy loop.
+  - Real-game acceptance of the Maa candidate is recorded separately from automated checks; see [Direction and status](#direction-and-status) and the [Maa guide](docs/maa.en.md).
 - **Risk**: the bot sends input to the game. The GPL provides no warranty (GPL-2.0 sections 11 and 12).
 - **Copyright**: whether AI-generated output is protected by copyright is legally unsettled. To the extent it is, the licence in [COPYRIGHT](COPYRIGHT) applies. AI output may also resemble its training data.
 - **Please do not** submit this code to projects that ban AI-generated contributions (for example Gentoo, NetBSD, QEMU).
@@ -149,4 +122,4 @@ Issue numbers in the older commit messages read `gbfr_auto#NN`, and those in cod
 
 ## Licence
 
-GPL-2.0-or-later: version 2 of the GPL or, at your option, any later version. `opencv.py`, `pagetree.py` and `.gitignore` used to contain upstream's GPL-2.0-only code; they were rewritten on 2026-10-05, and upstream's code now exists only in the git history. The licence texts are in [LICENSES/](LICENSES/). The images in `template/` are the game's artwork and are not under the GPL. [COPYRIGHT](COPYRIGHT) says who holds what, and why.
+GPL-2.0-or-later: version 2 of the GPL or, at your option, any later version. `opencv.py`, `pagetree.py` and `.gitignore` used to contain upstream's GPL-2.0-only code; they were rewritten on 2026-10-05, and upstream's code now exists only in the git history. The licence texts are in [LICENSES/](LICENSES/). The images in `assets/resource/image/` and `tests/fixtures/maa/` are the game's artwork and are not under the GPL. [COPYRIGHT](COPYRIGHT) says who holds what, and why.

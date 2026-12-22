@@ -19,6 +19,8 @@
 阈值都是猜的，所以**原始数字必须原样打出来**，判定只作参考 —— 和第 5 段"None of
 the above is proof"是同一条规矩。
 
+is_blank_frame 是另一件事：截图本身是不是坏的（全黑或纯色）。
+
 只依赖 numpy，不碰 Windows，Linux 上可完整测试。
 """
 
@@ -38,6 +40,14 @@ RUNNING_RATIO = 0.50
 # 推摇杆后要比不推时大多少，才算输入真的进去了
 INPUT_RATIO = 1.5
 INPUT_MARGIN = 1.0
+
+# 空帧判据：每个颜色通道在整幅图上的标准差都不超过它。量纲是 0..255 的灰阶。
+#
+# 截图失败时整幅图是同一个颜色，标准差就是 0。平坦区域上下一个灰阶的随机起伏，
+# 标准差约 0.8。真实画面通常有几十，哪怕几乎全黑、只有一小块暗淡的内容（tests 里
+# 那块占 4% 面积、亮度 40 的方块）也有 7 以上。取 1：刚好盖过那点起伏，离真实内容
+# 还很远。
+BLANK_FRAME_STD = 1.0
 
 
 def to_gray(frame):
@@ -130,3 +140,21 @@ def input_verdict(unfocused_idle, unfocused_input, motion_code):
     return ("ignored",
             f"Motion stayed at {active:.2f} against {idle:.2f} idle: the game is "
             "running but NOT acting on the pad while unfocused.")
+
+
+def is_blank_frame(frame, tolerance=BLANK_FRAME_STD):
+    """截图是不是坏的：None、空数组，或者每个通道几乎都只有一个值。
+
+    纯色和全黑一样算坏：截图后端失败时交回来的底色不一定是黑的。判据按通道算
+    标准差，所以 (17, 42, 99) 这样的纯色也会被拦下，而一小块暗淡的真实内容不会。
+    """
+    if frame is None:
+        return True
+    pixels = np.asarray(frame)
+    if pixels.size == 0:
+        return True
+    if pixels.ndim == 3:
+        spread = pixels.reshape(-1, pixels.shape[2]).std(axis=0).max()
+    else:
+        spread = pixels.std()
+    return bool(spread <= tolerance)

@@ -27,10 +27,10 @@ CI. In summary:
     and licensed under GPL-2.0-or-later. That covers the fork's changes from
     2026-08-23 on and everything written for this repository.
 
-  - The images in template/ are cropped screenshots of the game's own screens.
-    Their artwork is (C) Cygames, Inc. It is not covered by the GPL, and this
-    project grants no licence to it; see
-    LICENSES/LicenseRef-Cygames-Game-Assets.txt.
+  - The images in assets/resource/image/ and tests/fixtures/maa/ are cropped or
+    masked screenshots of the game's own screens. Their artwork is (C) Cygames,
+    Inc. It is not covered by the GPL, and this project grants no licence to it;
+    see LICENSES/LicenseRef-Cygames-Game-Assets.txt.
 
   - Upstream's original work, by zhiyual (https://github.com/zhiyual/gbfr_auto),
     is no longer part of any current file. It remains in the git history under
@@ -69,7 +69,10 @@ GPL-2.0-or-later:
     rule tree, the action table and the result-page set were the fork's own
     work and stayed.
   - .gitignore was rebuilt from standard ignore patterns and the fork's own
-    rules and comments. It ignores exactly the same paths as before.
+    rules and comments. It ignored exactly the same paths as before.
+
+The first two served the first Linux command line and left the tree with it on
+2026-12-21; their rewritten versions are in the history too.
 
 This is not a clean-room reimplementation in the strict sense. The rewrite was
 made by the same AI assistant that wrote the fork's earlier changes, and it may

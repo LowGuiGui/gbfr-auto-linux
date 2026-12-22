@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 LowGuiGui <https://github.com/LowGuiGui>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-# Runtime dependencies: the platform-free core, and the Linux platform layer.
+# Dependencies of the code and its tools without MaaFramework (requirements-maa.txt adds
+# it). A built bundle needs less: see requirements-maa-runtime.txt.
 #
 # Direct dependencies only, exactly pinned. Versions were resolved and import-
 # verified on Linux (CPython 3.13) on 2026-08-23.
@@ -11,20 +12,12 @@
 
 numpy==2.5.2
 # 2026-08-26 实测过 4.14.0.94 和 5.0.0.93（#9）：
-#   - 依赖 opencv 的 39 个测试在两边都通过
-#   - 五张真实模板贴进随机场景后，匹配分数和坐标**逐位相同**
-#     （flag_battle 两边都是 0.999999404 @ (200,100)，其余同理）
-# 也就是说，本仓库用到的那 13 个 cv2 符号跨大版本没有行为差异，pin 选哪个都不
-# 影响结果。留在 5.0.0.93 是因为它是当前最新，而不是因为 4.x 过时 —— 4.x 仍在
-# 并行维护（4.14.0.94 的构建号比 5.0.0.93 还高，发布更晚）。
-#
-# 下次升级要检查的就是那 13 个符号，测试 test_opencv.py 里钉住了它们。
+# 当时用到的 cv2 符号在两个大版本上行为相同。现在只有 tools/ 里的工具和测试用它。
 opencv-python==5.0.0.93
 pillow==12.3.0
 
-# X11 client for the Linux platform layer and the probe: finding the game's window
-# in gamescope's nested X server and sending it keys through XTest
-# (xtest_input.py). Pure Python, LGPL-2.1-or-later.
+# X11 client: finding the game's window in gamescope's nested X server and checking the
+# keyboard there before each key (maa_guard.py). Pure Python, LGPL-2.1-or-later.
 python-xlib==0.33
 
 # pyautogui, pynput and pywin32 served the Windows app layer and left the tree

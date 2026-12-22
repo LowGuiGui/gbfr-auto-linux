@@ -22,7 +22,7 @@ Screens are named by the current resource's `GBFR_See_*` leaves. A failure scree
 ends the run without input, so the failure can be studied by hand. An unrecognised
 screen never gets input. The run ends when town has been stable for a
 few seconds, when any screen stalls past its limit, on a stop request
-(`gbfr_auto.py stop`), on an identity or input-safety failure, or at --hours.
+(Ctrl+C, or `stop` on the control socket), on an identity or input-safety failure, or at --hours.
 `--replay` runs the same decisions over a saved capture with no input at all.
 """
 
@@ -479,10 +479,10 @@ class LiveGame:
         from maa.controller import LinuxController
         from maa.library import Library
         from maa.toolkit import Toolkit
+        from maa_guard import key_codes
         from maa_target import process_stamp, select_game_window
         from tools.maa_probe import (PINNED_VERSION, check_target, controller_config,
                                      discover_target, read_node, select_instance, wait_job)
-        from xtest_input import XTestInput
 
         self._check_target, self._read_node = check_target, read_node
         self._process_stamp, self._wait_job = process_stamp, wait_job
@@ -501,9 +501,8 @@ class LiveGame:
         if values["display"] != self.target.display:
             raise RuntimeError("The nested display changed during connection")
         self.display = gamescope.connect_x(self.target.display, values["xauth"])
-        window, self.game_pid, self.game_start = select_game_window(self.display, self.target)
-        self.guard = XTestInput(self.display, window, {k: k for k in KEYS}, live=False,
-                                announce_dry_run=False)
+        self.window, self.game_pid, self.game_start = select_game_window(self.display, self.target)
+        self.codes = key_codes(self.display, KEYS)  # refuses a keyboard that is not laid out as KEYS
         self.checked_at = -math.inf
 
     def check(self, now, *, full=False):
@@ -522,17 +521,16 @@ class LiveGame:
         return frame
 
     def press(self, key, hold_ms=100):
-        from xtest_input import _is_down
+        from maa_guard import input_conflict, is_down
 
         if key not in KEYS or type(hold_ms) is not int or not 50 <= hold_ms <= MAX_HOLD_MS:
             raise RuntimeError("Unsupported key or unbounded hold")
         # A w pulse repeats every few seconds; the pw-dump identity check stays at 10 s.
         self.check(time.monotonic(), full=key != "w")
-        code = self.guard._keycode(key)
-        if code - 8 != KEYS[key]:
-            raise RuntimeError("Unexpected keyboard layout for " + key)
-        if not self.guard._clear_to_press_key(key, code, "repeat measurement"):
-            raise RuntimeError("Focus, a held key or the layout blocks automation input")
+        code, keysym = self.codes[key]
+        reason = input_conflict(self.display, self.window.id, key, code, keysym)
+        if reason:
+            raise RuntimeError(reason)
         receipt = {"key": key, "down": time.monotonic()}
         try:
             self._wait_job(self.controller.post_key_down(KEYS[key]), 3)
@@ -541,10 +539,7 @@ class LiveGame:
             receipt["up"] = time.monotonic()
             self._wait_job(self.controller.post_key_up(KEYS[key]), 3)
         deadline = time.monotonic() + 0.5
-        while True:
-            state = self.guard._read_state("release check")
-            if state is not None and not _is_down(state["keys_down"], code):
-                break
+        while is_down(self.display.query_keymap(), code):
             if time.monotonic() >= deadline:
                 raise RuntimeError("The key release was not observed")
             time.sleep(0.02)
@@ -676,8 +671,7 @@ def parse_args(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=private_out, required=True,
                         help="new private directory for frames and logs")
-    parser.add_argument("--resource", type=Path,
-                        default=ROOT / "dist" / "maa-0.2.0-rc.1" / "resource",
+    parser.add_argument("--resource", type=Path, required=True,
                         help="Maa resource with its OCR model (a built bundle's resource/)")
     parser.add_argument("--quest", default="解决沙漠狂徒")
     parser.add_argument("--objective", default="讨伐巨爪岩鳄")
